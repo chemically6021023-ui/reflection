@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>탐구 ❶ 빛의 반사 법칙</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+:root {
+  --bg:#f5f0e8; --surface:#fffef9; --surface2:#eee8d8;
+  --border:#c8b89a; --text:#2a2018; --text-muted:#7a6a50;
+  --accent:#c04020; --accent2:#2060a0;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:var(--bg); color:var(--text);
+  font-family:'Noto Sans KR',sans-serif;
+  min-height:100vh; display:flex; flex-direction:column;
+  align-items:center; padding:20px 16px 32px;
+}
+.page-title { text-align:center; margin-bottom:18px; }
+.page-title h1 { font-size:1.25rem; font-weight:700; letter-spacing:-0.3px; }
+.page-title p  { font-size:0.75rem; color:var(--text-muted); margin-top:3px; }
+.badge {
+  display:inline-block; background:#c04020; color:#fff;
+  font-size:0.72rem; font-weight:700; padding:3px 10px;
+  border-radius:20px; margin-bottom:10px; letter-spacing:0.04em;
+}
+.main-layout { display:flex; gap:18px; align-items:flex-start; width:100%; max-width:880px; }
+.canvas-wrap { flex-shrink:0; }
+#mainCanvas {
+  display:block; border-radius:12px; border:2px solid var(--border);
+  box-shadow:0 4px 20px rgba(0,0,0,0.12); background:var(--surface); cursor:default;
+}
+.side-panel { flex:1; min-width:190px; display:flex; flex-direction:column; gap:11px; }
+.card { background:var(--surface); border:1.5px solid var(--border); border-radius:10px; padding:13px 15px; }
+.card-title { font-size:0.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:9px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+.angle-row { display:flex; flex-direction:column; gap:3px; padding:7px 0; }
+.angle-row + .angle-row { border-top:1px solid var(--surface2); }
+.angle-row-top { display:flex; align-items:center; gap:9px; }
+.adot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.alabel { font-size:0.82rem; color:var(--text); font-weight:500; flex:1; }
+.alabel-sub { font-size:0.7rem; color:var(--text-muted); padding-left:17px; line-height:1.4; }
+.aval { font-family:'JetBrains Mono',monospace; font-size:1.05rem; font-weight:600; color:var(--text); min-width:36px; text-align:right; }
+.aunit { font-size:0.72rem; color:var(--text-muted); }
+.formula-box { background:var(--surface2); border-left:3px solid var(--accent2); border-radius:0 6px 6px 0; padding:8px 10px; font-family:'JetBrains Mono',monospace; font-size:0.8rem; color:var(--accent2); margin-bottom:7px; }
+.law-desc { font-size:0.75rem; color:var(--text-muted); line-height:1.55; }
+.hint { display:flex; gap:8px; align-items:flex-start; font-size:0.74rem; color:var(--text-muted); line-height:1.5; }
+.hint-icon { font-size:1rem; flex-shrink:0; margin-top:1px; }
+.legend { display:flex; flex-direction:column; gap:5px; }
+.leg-row { display:flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--text-muted); }
+.leg-line { width:28px; height:3px; border-radius:2px; flex-shrink:0; }
+.laser-btn {
+  width:100%; padding:11px 0; border:2px solid #c03020; border-radius:9px;
+  font-family:'Noto Sans KR',sans-serif; font-size:0.88rem; font-weight:700;
+  cursor:pointer; transition:all 0.2s; background:var(--surface2); color:#a02810;
+  letter-spacing:0.04em; position:relative; overflow:hidden;
+}
+.laser-btn.on { background:#c03020; color:#fff; box-shadow:0 0 18px rgba(200,50,30,0.4); border-color:#e04030; }
+.laser-btn.on::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent); animation:shine 1.8s ease-in-out infinite; }
+@keyframes shine { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
+.laser-status { font-size:0.71rem; color:var(--text-muted); text-align:center; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="page-title">
+  <div class="badge">탐구 ❶</div>
+  <h1>빛의 반사 법칙</h1>
+  <p>레이저 광원을 드래그하여 입사각을 바꾸세요</p>
+</div>
+
+<div class="main-layout">
+  <div class="canvas-wrap">
+    <canvas id="mainCanvas" width="480" height="480"></canvas>
+  </div>
+  <div class="side-panel">
+
+    <div class="card">
+      <div class="card-title">🔴 레이저 광원</div>
+      <button class="laser-btn" id="laser-btn" onclick="toggleLaser()">● 레이저 켜기</button>
+      <div class="laser-status" id="laser-status">레이저가 꺼져 있습니다</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📐 측정값</div>
+      <div class="angle-row">
+        <div class="angle-row-top">
+          <div class="adot" style="background:#e02020"></div>
+          <span class="alabel">입사각 θ₁</span>
+          <span class="aval" id="v-inc">50</span><span class="aunit">°</span>
+        </div>
+        <div class="alabel-sub">들어가는 빛이 0° 선과 이루는 각도</div>
+      </div>
+      <div class="angle-row">
+        <div class="angle-row-top">
+          <div class="adot" style="background:#e07020"></div>
+          <span class="alabel">반사각 θᵣ</span>
+          <span class="aval" id="v-ref">50</span><span class="aunit">°</span>
+        </div>
+        <div class="alabel-sub">튕겨나오는 빛이 0° 선과 이루는 각도</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📖 반사의 법칙</div>
+      <div class="formula-box">입사각 = 반사각</div>
+      <div class="law-desc">법선(0°)을 기준으로 입사광과 반사광은 항상 같은 각도를 이룹니다.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">범례</div>
+      <div class="legend">
+        <div class="leg-row"><div class="leg-line" style="background:#e02020"></div>입사광 (레이저)</div>
+        <div class="leg-row"><div class="leg-line" style="background:#e07020"></div>반사광</div>
+        <div class="leg-row"><div class="leg-line" style="border-top:2px dashed #888;height:0;background:none"></div>법선 (0°)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="hint">
+        <span class="hint-icon">💡</span>
+        <span>레이저 광원(빨간 장치)을 드래그하여 입사각을 자유롭게 바꿀 수 있습니다.</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const CX = W/2, CY = H*0.52, R = 190;
+
+let incAngle = 50, isDragging = false;
+let laserOn = false, laserAnim = 0, laserRAF = null;
+
+// ── 레이저 ──────────────────────────────────────────────
+function toggleLaser() {
+  laserOn = !laserOn;
+  const btn = document.getElementById('laser-btn');
+  const st  = document.getElementById('laser-status');
+  if(laserOn) {
+    btn.textContent='● 레이저 끄기'; btn.className='laser-btn on';
+    st.textContent='레이저 발사 중 🔴'; st.style.color='#c03020';
+    laserAnim=0; if(laserRAF) cancelAnimationFrame(laserRAF); animateLaser();
+  } else {
+    btn.textContent='● 레이저 켜기'; btn.className='laser-btn';
+    st.textContent='레이저가 꺼져 있습니다'; st.style.color='';
+    if(laserRAF){cancelAnimationFrame(laserRAF);laserRAF=null;}
+    laserAnim=0; draw();
+  }
+}
+function animateLaser() {
+  laserAnim += 0.045;
+  if(laserAnim>=1){laserAnim=1;draw();return;}
+  draw(); laserRAF=requestAnimationFrame(animateLaser);
+}
+function restartLaserAnim(){
+  if(!laserOn) return;
+  if(laserRAF) cancelAnimationFrame(laserRAF);
+  laserAnim=0; animateLaser();
+}
+
+// ── 좌표 헬퍼 ───────────────────────────────────────────
+function srcPos(deg){ const a=-Math.PI/2-deg*Math.PI/180; return{x:CX+R*Math.cos(a),y:CY+R*Math.sin(a)}; }
+function reflectDir(deg){ const a=-Math.PI/2+deg*Math.PI/180; return{dx:Math.cos(a),dy:Math.sin(a)}; }
+function lineCircle(ox,oy,dx,dy,cx,cy,r,eps=0.5){
+  const fx=ox-cx,fy=oy-cy,a=dx*dx+dy*dy,b=2*(fx*dx+fy*dy),c=fx*fx+fy*fy-r*r;
+  const disc=b*b-4*a*c; if(disc<0)return null;
+  const sq=Math.sqrt(disc),t1=(-b-sq)/(2*a),t2=(-b+sq)/(2*a);
+  const t=t1>eps?t1:(t2>eps?t2:null); if(t===null)return null;
+  return{x:ox+dx*t,y:oy+dy*t};
+}
+
+// ── 그리기 ──────────────────────────────────────────────
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#f7f2e4'; ctx.fillRect(0,0,W,H);
+  drawProtractor(); drawNormal(); drawMirror(); drawRays(); drawLaserDevice();
+  updateUI();
+}
+
+function drawProtractor(){
+  ctx.save();
+  ctx.beginPath(); ctx.arc(CX,CY,R,Math.PI,0,false);
+  ctx.lineTo(CX+R,CY); ctx.lineTo(CX-R,CY); ctx.closePath();
+  ctx.fillStyle='#fefcf0'; ctx.fill();
+  for(let deg=-90;deg<=90;deg+=10){
+    const ma=-Math.PI/2+deg*Math.PI/180;
+    const ox=CX+R*Math.cos(ma),oy=CY+R*Math.sin(ma);
+    const isMaj=deg%30===0, tl=isMaj?14:9;
+    const ix=CX+(R-tl)*Math.cos(ma),iy=CY+(R-tl)*Math.sin(ma);
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ix,iy);
+    ctx.strokeStyle=isMaj?'#8a7040':'#b09858'; ctx.lineWidth=isMaj?1.5:1; ctx.stroke();
+    if(deg%10===0&&deg!==0){
+      const lr=R-26,lx=CX+lr*Math.cos(ma),ly=CY+lr*Math.sin(ma);
+      ctx.fillStyle='#806040'; ctx.font='bold 9px JetBrains Mono,monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(Math.abs(deg)+'',lx,ly);
+    }
+  }
+  for(let deg=-90;deg<=90;deg+=5){
+    if(deg%10===0)continue;
+    const ma=-Math.PI/2+deg*Math.PI/180;
+    const ox=CX+R*Math.cos(ma),oy=CY+R*Math.sin(ma);
+    const ix=CX+(R-5)*Math.cos(ma),iy=CY+(R-5)*Math.sin(ma);
+    ctx.beginPath(); ctx.moveTo(ox,oy); ctx.lineTo(ix,iy);
+    ctx.strokeStyle='#c0a868'; ctx.lineWidth=0.8; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(CX,CY,R,Math.PI,0,false);
+  ctx.strokeStyle='#a08040'; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CX-R-5,CY); ctx.lineTo(CX+R+5,CY);
+  ctx.strokeStyle='#806030'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#5a4020'; ctx.font='bold 11px Noto Sans KR';
+  ctx.textAlign='center'; ctx.textBaseline='bottom';
+  ctx.fillText('0°',CX,CY-R-6);
+  ctx.restore();
+}
+
+function drawNormal(){
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(CX,CY-R+5); ctx.lineTo(CX,CY+50);
+  ctx.strokeStyle='rgba(80,60,30,0.35)'; ctx.lineWidth=1.2;
+  ctx.setLineDash([5,4]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function drawMirror(){
+  ctx.save();
+  const mH=80,mW=10,mx=CX,my=CY;
+  const grad=ctx.createLinearGradient(mx-mW,0,mx+mW,0);
+  grad.addColorStop(0,'#8aaecc'); grad.addColorStop(0.3,'#d0e8f8');
+  grad.addColorStop(0.55,'#eaf6ff'); grad.addColorStop(0.75,'#c0d8ee'); grad.addColorStop(1,'#7090b8');
+  ctx.fillStyle=grad; ctx.beginPath(); ctx.rect(mx-mW,my-mH*0.75,mW*2,mH); ctx.fill();
+  ctx.strokeStyle='#6080a8'; ctx.lineWidth=1; ctx.stroke();
+  ctx.save(); ctx.rect(mx-mW,my-mH*0.75,mW*2,mH); ctx.clip();
+  for(let yy=my-mH*0.75;yy<my+mH*0.25;yy+=7){
+    ctx.beginPath(); ctx.moveTo(mx-mW,yy); ctx.lineTo(mx+mW,yy+6);
+    ctx.strokeStyle='rgba(255,255,255,0.4)'; ctx.lineWidth=1; ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle='#9090a8'; ctx.beginPath(); ctx.rect(mx-mW*2,my+mH*0.25-4,mW*4,8); ctx.fill();
+  ctx.fillStyle='#3060a0'; ctx.font='11px Noto Sans KR'; ctx.textAlign='center'; ctx.textBaseline='top';
+  ctx.fillText('거울',mx,my+mH*0.25+8);
+  ctx.restore();
+}
+
+function drawRays(){
+  if(!laserOn) return;
+  const src=srcPos(incAngle), t=laserAnim;
+  const incP=Math.min(1,t/0.5), refP=t>0.5?Math.min(1,(t-0.5)/0.5):0;
+  const iEX=src.x+(CX-src.x)*incP, iEY=src.y+(CY-src.y)*incP;
+
+  ctx.save();
+  // 부채꼴
+  ctx.beginPath(); ctx.moveTo(CX,CY);
+  ctx.arc(CX,CY,50,-Math.PI/2,-Math.PI/2-incAngle*Math.PI/180,true); ctx.closePath();
+  ctx.fillStyle='rgba(220,50,50,0.07)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(CX,CY);
+  ctx.arc(CX,CY,50,-Math.PI/2,-Math.PI/2+incAngle*Math.PI/180,false); ctx.closePath();
+  ctx.fillStyle='rgba(220,120,50,0.07)'; ctx.fill();
+  // 입사광
+  rayLine(src.x,src.y,iEX,iEY,'#e02020',2.5);
+  if(incP>=0.8) arrowHead(src.x,src.y,iEX,iEY,'#e02020');
+  // 반사광
+  if(refP>0){
+    const rd=reflectDir(incAngle), rEnd=lineCircle(CX,CY,rd.dx,rd.dy,CX,CY,R);
+    if(rEnd){
+      const rEX=CX+(rEnd.x-CX)*refP, rEY=CY+(rEnd.y-CY)*refP;
+      rayLine(CX,CY,rEX,rEY,'#e07020',2.5);
+      if(refP>=0.8) arrowHead(CX,CY,rEX,rEY,'#e07020');
+    }
+  }
+  if(incP>0.95) angleArc(incAngle,'#e02020','θ₁',false);
+  if(refP>0.95) angleArc(incAngle,'#e07020','θᵣ',true);
+  ctx.restore();
+}
+
+function drawLaserDevice(){
+  const pos=srcPos(incAngle);
+  const rot=Math.atan2(CY-pos.y,CX-pos.x);
+  ctx.save(); ctx.translate(pos.x,pos.y); ctx.rotate(rot);
+  const bW=32,bH=15;
+  const bg=ctx.createLinearGradient(-bW,-bH/2,bW,bH/2);
+  bg.addColorStop(0,'#1a1a1a'); bg.addColorStop(0.4,'#3a3a3a'); bg.addColorStop(1,'#111');
+  ctx.beginPath(); ctx.roundRect(-bW,-bH/2,bW*2,bH,5);
+  ctx.fillStyle=bg; ctx.fill(); ctx.strokeStyle='#555'; ctx.lineWidth=1; ctx.stroke();
+  ctx.beginPath(); ctx.rect(-bW+4,-bH/2+3,bW*2-8,4); ctx.fillStyle='#cc2020'; ctx.fill();
+  ctx.beginPath(); ctx.arc(bW-2,0,4.5,0,Math.PI*2);
+  ctx.fillStyle='#cc2020'; ctx.shadowColor='#ff4040'; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0;
+  ctx.beginPath(); ctx.arc(bW-2,0,2,0,Math.PI*2); ctx.fillStyle='rgba(255,150,150,0.8)'; ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(pos.x,pos.y,18,0,Math.PI*2);
+  ctx.strokeStyle='rgba(200,50,50,0.3)'; ctx.lineWidth=1.5; ctx.setLineDash([2,3]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function rayLine(x1,y1,x2,y2,color,w){
+  ctx.save(); ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+  ctx.strokeStyle=color; ctx.lineWidth=w; ctx.shadowColor=color; ctx.shadowBlur=6; ctx.stroke(); ctx.shadowBlur=0; ctx.restore();
+}
+function arrowHead(x1,y1,x2,y2,color){
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy); if(len<10)return;
+  const ux=dx/len,uy=dy/len,mx=x1+dx*0.6,my=y1+dy*0.6,as=8;
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(mx+ux*as,my+uy*as);
+  ctx.lineTo(mx-ux*as+uy*as*0.5,my-uy*as-ux*as*0.5);
+  ctx.lineTo(mx-ux*as-uy*as*0.5,my-uy*as+ux*as*0.5);
+  ctx.closePath(); ctx.fillStyle=color; ctx.shadowColor=color; ctx.shadowBlur=5; ctx.fill(); ctx.shadowBlur=0; ctx.restore();
+}
+function angleArc(deg,color,label,isRight){
+  const r=52, sA=-Math.PI/2, eA=isRight?-Math.PI/2+deg*Math.PI/180:-Math.PI/2-deg*Math.PI/180;
+  ctx.save(); ctx.beginPath(); ctx.arc(CX,CY,r,Math.min(sA,eA),Math.max(sA,eA));
+  ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.setLineDash([3,3]); ctx.globalAlpha=0.7; ctx.stroke();
+  ctx.setLineDash([]); ctx.globalAlpha=1;
+  const mid=(sA+eA)/2, lr=r+14;
+  ctx.fillStyle=color; ctx.font='bold 11px JetBrains Mono,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(label,CX+lr*Math.cos(mid),CY+lr*Math.sin(mid));
+  ctx.restore();
+}
+
+function updateUI(){
+  const t1=Math.round(incAngle);
+  document.getElementById('v-inc').textContent=t1;
+  document.getElementById('v-ref').textContent=t1;
+}
+
+// ── 인터랙션 ────────────────────────────────────────────
+function getAngle(mx,my){ return Math.max(5,Math.min(85,Math.atan2(-(mx-CX),-(my-CY))*180/Math.PI)); }
+
+canvas.addEventListener('mousedown',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(W/r.width), my=(e.clientY-r.top)*(H/r.height);
+  if(Math.hypot(mx-srcPos(incAngle).x,my-srcPos(incAngle).y)<45){isDragging=true;canvas.style.cursor='grabbing';e.preventDefault();}
+});
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  const mx=(e.clientX-r.left)*(W/r.width), my=(e.clientY-r.top)*(H/r.height);
+  if(isDragging){
+    const prev=Math.floor(incAngle/10); incAngle=getAngle(mx,my);
+    if(Math.floor(incAngle/10)!==prev&&navigator.vibrate) navigator.vibrate(18);
+    restartLaserAnim(); draw();
+  } else {
+    canvas.style.cursor=Math.hypot(mx-srcPos(incAngle).x,my-srcPos(incAngle).y)<45?'grab':'default';
+  }
+});
+canvas.addEventListener('mouseup',()=>{isDragging=false;canvas.style.cursor='default';});
+canvas.addEventListener('mouseleave',()=>{isDragging=false;});
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  const r=canvas.getBoundingClientRect(),t=e.touches[0];
+  const mx=(t.clientX-r.left)*(W/r.width),my=(t.clientY-r.top)*(H/r.height);
+  if(Math.hypot(mx-srcPos(incAngle).x,my-srcPos(incAngle).y)<55) isDragging=true;
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault(); if(!isDragging)return;
+  const r=canvas.getBoundingClientRect(),t=e.touches[0];
+  const mx=(t.clientX-r.left)*(W/r.width),my=(t.clientY-r.top)*(H/r.height);
+  const prev=Math.floor(incAngle/10); incAngle=getAngle(mx,my);
+  if(Math.floor(incAngle/10)!==prev&&navigator.vibrate) navigator.vibrate(18);
+  restartLaserAnim(); draw();
+},{passive:false});
+canvas.addEventListener('touchend',()=>{isDragging=false;});
+
+draw();
+</script>
+</body>
+</html>
